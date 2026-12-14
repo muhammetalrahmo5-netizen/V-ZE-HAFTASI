@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vize Haftası — Minimalist Ders Takip Paneli</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border-color: #e2e8f0;
+      --border-focus: #0f172a;
+      --accent: #18181b;
+      --accent-hover: #27272a;
+      --primary-blue: #2563eb;
+      --primary-blue-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 28px -6px rgba(15, 23, 42, 0.12);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      background-color: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .header-inner {
+      min-height: 68px;
+      padding: 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text span {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: block;
+      margin-top: -1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .db-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-dot.connected {
+      background: var(--success);
+      box-shadow: 0 0 0 3px var(--success-soft);
+    }
+
+    .status-dot.error {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-soft);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 10px;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      padding: 6px 10px;
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--danger-soft);
+    }
+
+    main {
+      padding: 28px 0 64px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-xs);
+      transition: var(--transition);
+    }
+
+    .stat-card:hover {
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+      background: var(--bg-surface);
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 9px 14px 9px 36px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      background: var(--bg-page);
+      transition: var(--transition);
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      background: var(--bg-surface);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    .filter-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .filter-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    select.sort-select {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      cursor: pointer;
+    }
+
+    .courses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 18px;
+    }
+
+    .course-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-xs);
+      transition: var(--transition);
+      animation: fadeSlideUp 0.28s ease forwards;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .course-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-2px);
+    }
+
+    .course-card.completed {
+      background: #fcfcfd;
+    }
+
+    .course-name {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary-blue);
+      margin-bottom: 4px;
+    }
+
+    .topic-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .course-card.completed .topic-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .badge {
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-priority-Yüksek {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge-priority-Orta {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .badge-priority-Düşük {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .badge-status-Tamamlandı {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .badge-status-Devam {
+      background: var(--primary-blue-soft);
+      color: var(--primary-blue);
+    }
+
+    .badge-status-Çalışılacak {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .badge-date {
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    .badge-date.urgent {
+      border-color: #fecaca;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-fill.done {
+      background: var(--success);
+    }
+
+    .course-notes {
+      font-size: 13px;
+      color: var(--text-secondary);
+      background: var(--bg-page);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      word-break: break-word;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      gap: 8px;
+    }
+
+    .quick-status-btn {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .quick-status-btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 20px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-color);
+      border-radius: var(--radius-lg);
+    }
+
+    .empty-state h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-surface);
+      width: 100%;
+      max-width: 500px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 16.5px;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      transition: var(--transition);
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 74px;
+    }
+
+    .range-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-val {
+      font-size: 13px;
+      font-weight: 600;
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-page);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 200;
+    }
+
+    .toast {
+      background: var(--accent);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      animation: fadeSlideUp 0.25s ease;
+    }
+
+    .toast.error {
+      background: var(--danger);
+    }
+
+    @media (max-width: 900px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .stat-card {
+        padding: 14px;
+      }
+      .stat-value {
+        font-size: 22px;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .courses-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon">VH</div>
+        <div class="brand-text">
+          <h1>Vize Haftası</h1>
+          <span>Minimalist Ders &amp; Konu Takip Paneli</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="db-status" id="dbStatus">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Bağlanıyor...</span>
+        </div>
+        <button class="btn btn-primary" id="openAddModalBtn">+ Yeni Ders / Konu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Toplam Konu</div>
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-sub">Vize planındaki kayıtlar</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tamamlanan</div>
+        <div class="stat-value" id="statCompleted">0</div>
+        <div class="stat-sub" id="statCompletionRate">%0 tamamlandı</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Devam Eden / Bekleyen</div>
+        <div class="stat-value" id="statActive">0</div>
+        <div class="stat-sub">Çalışılacak &amp; devam eden</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ortalama İlerleme</div>
+        <div class="stat-value" id="statAvgProgress">%0</div>
+        <div class="stat-sub">Genel hazırlık oranı</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Ders adı, konu veya notlarda ara..." />
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-tabs" id="statusFilterTabs">
+          <button class="filter-tab active" data-status="Tümü">Tümü</button>
+          <button class="filter-tab" data-status="Çalışılacak">Çalışılacak</button>
+          <button class="filter-tab" data-status="Devam Ediyor">Devam Ediyor</button>
+          <button class="filter-tab" data-status="Tamamlandı">Tamamlandı</button>
+        </div>
+
+        <select class="sort-select" id="sortSelect" aria-label="Sıralama">
+          <option value="sinav_tarihi_asc">Sınav Tarihi (Yakın → Uzak)</option>
+          <option value="oncelik_desc">Öncelik (Yüksek → Düşük)</option>
+          <option value="ilerleme_desc">İlerleme (Yüksek → Düşük)</option>
+          <option value="created_at_desc">Yeni Eklenenler</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="courses-grid" id="coursesGrid">
+      <div class="empty-state">
+        <h3>Dersler yükleniyor...</h3>
+        <p>Supabase veritabanından kayıtlar getiriliyor.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Ekleme / Düzenleme Modalı -->
+  <div class="modal-backdrop" id="courseModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Yeni Ders / Konu Ekle</h2>
+        <button class="btn btn-ghost" id="closeModalBtn" type="button">✕</button>
+      </div>
+
+      <form id="courseForm">
+        <div class="modal-body">
+          <input type="hidden" id="courseId" />
+
+          <div class="form-group">
+            <label for="dersAdi">Ders Adı *</label>
+            <input type="text" id="dersAdi" required placeholder="Örn: Veri Tabanı Yönetim Sistemleri" />
+          </div>
+
+          <div class="form-group">
+            <label for="konuBasligi">Konu Başlığı *</label>
+            <input type="text" id="konuBasligi" required placeholder="Örn: Normalizasyon ve SQL Sorguları" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="sinavTarihi">Sınav / Hedef Tarihi *</label>
+              <input type="date" id="sinavTarihi" required />
+            </div>
+
+            <div class="form-group">
+              <label for="oncelik">Öncelik</label>
+              <select id="oncelik">
+                <option value="Düşük">Düşük</option>
+                <option value="Orta" selected>Orta</option>
+                <option value="Yüksek">Yüksek</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="durum">Durum</label>
+              <select id="durum">
+                <option value="Çalışılacak">Çalışılacak</option>
+                <option value="Devam Ediyor">Devam Ediyor</option>
+                <option value="Tamamlandı">Tamamlandı</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="ilerleme">İlerleme (%)</label>
+              <div class="range-wrapper">
+                <input type="range" id="ilerleme" min="0" max="100" step="5" value="0" />
+                <span class="range-val" id="ilerlemeVal">%0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="notlar">Çalışma Notları</label>
+            <textarea id="notlar" placeholder="Çözülecek çıkmış sorular, sayfa aralıkları veya hatırlatmalar..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">İptal</button>
+          <button type="submit" class="btn btn-primary" id="saveCourseBtn">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://ebjhiwrlgmrhkgmroyij.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ysgX4Ux0bD4dxrWufX1tpQ_1Xo6rFAB';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const TABLE_NAME = 'vize_dersleri';
+
+    let courses = [];
+    let activeStatusFilter = 'Tümü';
+    let searchQuery = '';
+    let sortBy = 'sinav_tarihi_asc';
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const coursesGrid = document.getElementById('coursesGrid');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+    const statusFilterTabs = document.getElementById('statusFilterTabs');
+
+    const courseModal = document.getElementById('courseModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const courseForm = document.getElementById('courseForm');
+    const openAddModalBtn = document.getElementById('openAddModalBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const cancelModalBtn = document.getElementById('cancelModalBtn');
+
+    const courseIdInput = document.getElementById('courseId');
+    const dersAdiInput = document.getElementById('dersAdi');
+    const konuBasligiInput = document.getElementById('konuBasligi');
+    const sinavTarihiInput = document.getElementById('sinavTarihi');
+    const oncelikInput = document.getElementById('oncelik');
+    const durumInput = document.getElementById('durum');
+    const ilerlemeInput = document.getElementById('ilerleme');
+    const ilerlemeVal = document.getElementById('ilerlemeVal');
+    const notlarInput = document.getElementById('notlar');
+
+    function showToast(message, isError = false) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${isError ? 'error' : ''}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3200);
+    }
+
+    function setDbStatus(connected, label) {
+      statusDot.className = `status-dot ${connected ? 'connected' : 'error'}`;
+      statusText.textContent = label;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatDateInfo(dateStr) {
+      if (!dateStr) return { text: 'Tarih yok', urgent: false };
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const target = new Date(y, m - 1, d);
+      const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+
+      const formatted = target.toLocaleDateString('tr-TR', {
+        day: 'numeric',
+        month: 'short'
+      });
+
+      if (diffDays < 0) return { text: `${formatted} (Geçti)`, urgent: true };
+      if (diffDays === 0) return { text: `${formatted} (Bugün!)`, urgent: true };
+      if (diffDays <= 2) return { text: `${formatted} (${diffDays} gün kaldı)`, urgent: true };
+      return { text: `${formatted} (${diffDays} gün)`, urgent: false };
+    }
+
+    function updateStats() {
+      const total = courses.length;
+      const completed = courses.filter(c => c.durum === 'Tamamlandı').length;
+      const active = total - completed;
+      const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const avgProgress = total > 0
+        ? Math.round(courses.reduce((acc, c) => acc + (Number(c.ilerleme) || 0), 0) / total)
+        : 0;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statCompleted').textContent = completed;
+      document.getElementById('statCompletionRate').textContent = `%${rate} tamamlandı`;
+      document.getElementById('statActive').textContent = active;
+      document.getElementById('statAvgProgress').textContent = `%${avgProgress}`;
+    }
+
+    function getFilteredAndSortedCourses() {
+      const priorityRank = { 'Yüksek': 3, 'Orta': 2, 'Düşük': 1 };
+
+      return courses
+        .filter(item => {
+          const matchesStatus = activeStatusFilter === 'Tümü' || item.durum === activeStatusFilter;
+          const q = searchQuery.trim().toLowerCase();
+          const matchesSearch = !q ||
+            (item.ders_adi && item.ders_adi.toLowerCase().includes(q)) ||
+            (item.konu_basligi && item.konu_basligi.toLowerCase().includes(q)) ||
+            (item.notlar && item.notlar.toLowerCase().includes(q));
+          return matchesStatus && matchesSearch;
+        })
+        .sort((a, b) => {
+          if (sortBy === 'sinav_tarihi_asc') {
+            return (a.sinav_tarihi || '').localeCompare(b.sinav_tarihi || '');
+          }
+          if (sortBy === 'oncelik_desc') {
+            return (priorityRank[b.oncelik] || 0) - (priorityRank[a.oncelik] || 0);
+          }
+          if (sortBy === 'ilerleme_desc') {
+            return (b.ilerleme || 0) - (a.ilerleme || 0);
+          }
+          if (sortBy === 'created_at_desc') {
+            return new Date(b.created_at) - new Date(a.created_at);
+          }
+          return 0;
+        });
+    }
+
+    function renderCourses() {
+      updateStats();
+      const filtered = getFilteredAndSortedCourses();
+
+      if (filtered.length === 0) {
+        coursesGrid.innerHTML = `
+          <div class="empty-state">
+            <h3>Kayıt bulunamadı</h3>
+            <p>${courses.length === 0
+              ? 'Henüz vize çalışma planına ders veya konu eklenmemiş.'
+              : 'Seçili filtre veya arama kriterine uygun ders konusu yok.'}</p>
+            <button class="btn btn-primary" type="button" onclick="openAddModal()">+ İlk Konuyu Ekle</button>
+          </div>
+        `;
+        return;
+      }
+
+      coursesGrid.innerHTML = filtered.map(item => {
+        const dateInfo = formatDateInfo(item.sinav_tarihi);
+        const progress = Math.max(0, Math.min(100, Number(item.ilerleme) || 0));
+        const isCompleted = item.durum === 'Tamamlandı';
+        const statusBadgeClass = item.durum === 'Tamamlandı'
+          ? 'badge-status-Tamamlandı'
+          : item.durum === 'Devam Ediyor'
+            ? 'badge-status-Devam'
+            : 'badge-status-Çalışılacak';
+
+        const nextStatus = item.durum === 'Çalışılacak'
+          ? 'Devam Ediyor'
+          : item.durum === 'Devam Ediyor'
+            ? 'Tamamlandı'
+            : 'Çalışılacak';
+
+        return `
+          <article class="course-card ${isCompleted ? 'completed' : ''}">
+            <div>
+              <div class="course-name">${escapeHtml(item.ders_adi)}</div>
+              <h3 class="topic-title">${escapeHtml(item.konu_basligi)}</h3>
+
+              <div class="badges">
+                <span class="badge badge-priority-${escapeHtml(item.oncelik)}">${escapeHtml(item.oncelik)} Öncelik</span>
+                <span class="badge ${statusBadgeClass}">${escapeHtml(item.durum)}</span>
+                <span class="badge badge-date ${dateInfo.urgent && !isCompleted ? 'urgent' : ''}">📅 ${escapeHtml(dateInfo.text)}</span>
+              </div>
+            </div>
+
+            <div class="progress-section">
+              <div class="progress-header">
+                <span>Konu İlerlemesi</span>
+                <span>%${progress}</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill ${progress === 100 || isCompleted ? 'done' : ''}" style="width: ${progress}%"></div>
+              </div>
+            </div>
+
+            ${item.notlar ? `<div class="course-notes">${escapeHtml(item.notlar)}</div>` : ''}
+
+            <div class="card-footer">
+              <button type="button" class="quick-status-btn" onclick="quickCycleStatus('${item.id}', '${nextStatus}')">
+                ↻ ${nextStatus} yap
+              </button>
+              <div class="card-actions">
+                <button type="button" class="btn btn-ghost" onclick="openEditModal('${item.id}')" title="Düzenle">✏️ Düzenle</button>
+                <button type="button" class="btn btn-danger-ghost" onclick="deleteCourse('${item.id}')" title="Sil">🗑️ Sil</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function fetchCourses() {
+      try {
+        const { data, error } = await supabaseClient
+          .from(TABLE_NAME)
+          .select('*')
+          .order('sinav_tarihi', { ascending: true });
+
+        if (error) throw error;
+
+        courses = data || [];
+        setDbStatus(true, 'Supabase Bağlı');
+        renderCourses();
+      } catch (err) {
+        console.error('Veri çekme hatası:', err);
+        setDbStatus(false, 'Bağlantı Hatası');
+        coursesGrid.innerHTML = `
+          <div class="empty-state">
+            <h3>Veritabanına bağlanılamadı</h3>
+            <p>${escapeHtml(err.message || 'SQL tablosunu veya RLS politikalarını kontrol edin.')}</p>
+            <button class="btn btn-secondary" type="button" onclick="fetchCourses()">Tekrar Dene</button>
+          </div>
+        `;
+        showToast('Veriler yüklenirken hata oluştu.', true);
+      }
+    }
+
+    function openAddModal() {
+      courseForm.reset();
+      courseIdInput.value = '';
+      modalTitle.textContent = 'Yeni Ders / Konu Ekle';
+      const todayStr = new Date().toISOString().split('T')[0];
+      sinavTarihiInput.value = todayStr;
+      oncelikInput.value = 'Orta';
+      durumInput.value = 'Çalışılacak';
+      ilerlemeInput.value = 0;
+      ilerlemeVal.textContent = '%0';
+      courseModal.classList.add('open');
+      dersAdiInput.focus();
+    }
+
+    function openEditModal(id) {
+      const item = courses.find(c => c.id === id);
+      if (!item) return;
+
+      courseIdInput.value = item.id;
+      modalTitle.textContent = 'Ders / Konu Düzenle';
+      dersAdiInput.value = item.ders_adi || '';
+      konuBasligiInput.value = item.konu_basligi || '';
+      sinavTarihiInput.value = item.sinav_tarihi || '';
+      oncelikInput.value = item.oncelik || 'Orta';
+      durumInput.value = item.durum || 'Çalışılacak';
+      const prog = Number(item.ilerleme) || 0;
+      ilerlemeInput.value = prog;
+      ilerlemeVal.textContent = `%${prog}`;
+      notlarInput.value = item.notlar || '';
+
+      courseModal.classList.add('open');
+      dersAdiInput.focus();
+    }
+
+    function closeModal() {
+      courseModal.classList.remove('open');
+    }
+
+    courseForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const id = courseIdInput.value;
+      let progress = Number(ilerlemeInput.value) || 0;
+      let status = durumInput.value;
+
+      if (status === 'Tamamlandı' && progress < 100) {
+        progress = 100;
+      } else if (progress === 100 && status !== 'Tamamlandı') {
+        status = 'Tamamlandı';
+      }
+
+      const payload = {
+        ders_adi: dersAdiInput.value.trim(),
+        konu_basligi: konuBasligiInput.value.trim(),
+        sinav_tarihi: sinavTarihiInput.value,
+        oncelik: oncelikInput.value,
+        durum: status,
+        ilerleme: progress,
+        notlar: notlarInput.value.trim(),
+        updated_at: new Date().toISOString()
+      };
+
+      if (!payload.ders_adi || !payload.konu_basligi || !payload.sinav_tarihi) {
+        showToast('Lütfen zorunlu alanları doldurun.', true);
+        return;
+      }
+
+      try {
+        if (id) {
+          const { error } = await supabaseClient
+            .from(TABLE_NAME)
+            .update(payload)
+            .eq('id', id);
+          if (error) throw error;
+          showToast('Ders kaydı güncellendi.');
+        } else {
+          const { error } = await supabaseClient
+            .from(TABLE_NAME)
+            .insert([payload]);
+          if (error) throw error;
+          showToast('Yeni ders konusu eklendi.');
+        }
+
+        closeModal();
+        await fetchCourses();
+      } catch (err) {
+        console.error('Kaydetme hatası:', err);
+        showToast(`Kaydedilemedi: ${err.message}`, true);
+      }
+    });
+
+    async function quickCycleStatus(id, nextStatus) {
+      const updates = {
+        durum: nextStatus,
+        updated_at: new Date().toISOString()
+      };
+      if (nextStatus === 'Tamamlandı') {
+        updates.ilerleme = 100;
+      }
+
+      try {
+        const { error } = await supabaseClient
+          .from(TABLE_NAME)
+          .update(updates)
+          .eq('id', id);
+        if (error) throw error;
+        showToast(`Durum "${nextStatus}" olarak güncellendi.`);
+        await fetchCourses();
+      } catch (err) {
+        console.error('Durum güncelleme hatası:', err);
+        showToast('Durum güncellenemedi.', true);
+      }
+    }
+
+    async function deleteCourse(id) {
+      const confirmed = confirm('Bu ders/konu kaydını silmek istediğine emin misin?');
+      if (!confirmed) return;
+
+      try {
+        const { error } = await supabaseClient
+          .from(TABLE_NAME)
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
+        showToast('Kayıt silindi.');
+        await fetchCourses();
+      } catch (err) {
+        console.error('Silme hatası:', err);
+        showToast('Kayıt silinemedi.', true);
+      }
+    }
+
+    ilerlemeInput.addEventListener('input', () => {
+      ilerlemeVal.textContent = `%${ilerlemeInput.value}`;
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderCourses();
+    });
+
+    sortSelect.addEventListener('change', (e) => {
+      sortBy = e.target.value;
+      renderCourses();
+    });
+
+    statusFilterTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-tab');
+      if (!btn) return;
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      activeStatusFilter = btn.dataset.status;
+      renderCourses();
+    });
+
+    openAddModalBtn.addEventListener('click', openAddModal);
+    closeModalBtn.addEventListener('click', closeModal);
+    cancelModalBtn.addEventListener('click', closeModal);
+
+    courseModal.addEventListener('click', (e) => {
+      if (e.target === courseModal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && courseModal.classList.contains('open')) {
+        closeModal();
+      }
+    });
+
+    fetchCourses();
+  </script>
+</body>
+</html>
