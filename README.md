@@ -1,2 +1,2 @@
-# V-ZE-HAFTASI
+# VIZE-HAFTASI
 öğrencilerin dersteki devamsızlığını başarısını gösteren bi uygulama
